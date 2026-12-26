@@ -158,6 +158,8 @@ def read_ablation_csv(path: str | Path | None) -> dict[int, dict[str, float]]:
     rows: dict[int, dict[str, float]] = {}
     with p.open(newline="") as f:
         for row in csv.DictReader(f):
+            if row["channel"] == "":
+                continue
             channel = int(row["channel"])
             rows[channel] = {
                 key: float(value)

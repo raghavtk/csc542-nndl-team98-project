@@ -29,6 +29,7 @@ def parse_args():
         default="0,1,2,3,4",
         help="Comma-separated channels. Pass an empty string for a baseline-only run.",
     )
+    p.add_argument("--baseline-only", action="store_true", help="Evaluate without ablating channels")
     p.add_argument("--from-ch", type=int, default=None)
     p.add_argument("--to-ch", type=int, default=None, help="exclusive end for a range")
     p.add_argument("--out-csv", type=str, default="outputs/rerun/ablation_sweep.csv")
@@ -42,7 +43,9 @@ def main():
     cfg = copy.deepcopy(DEFAULT_CFG)
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
-    if args.from_ch is not None and args.to_ch is not None:
+    if args.baseline_only:
+        ch_list = []
+    elif args.from_ch is not None and args.to_ch is not None:
         ch_list = list(range(args.from_ch, args.to_ch))
     else:
         ch_list = [int(x.strip()) for x in args.channels.split(",") if x.strip()]

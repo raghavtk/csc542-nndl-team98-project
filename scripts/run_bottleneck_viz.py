@@ -24,6 +24,7 @@ from unet_mech.models import BabyUNet, ResNet18UNet
 
 def parse_args():
     p = argparse.ArgumentParser()
+    p.add_argument("--model", choices=["baby_unet", "resnet18_unet"], default="baby_unet")
     p.add_argument(
         "--ckpt",
         type=str,

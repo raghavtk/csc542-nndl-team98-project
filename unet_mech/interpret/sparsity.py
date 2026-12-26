@@ -111,7 +111,7 @@ def compute_sparsity_scores(
         logger.info(f"[sparsity] Wrote {csv_path}")
 
     top = sorted(rows, key=lambda r: r["gini_sparsity"], reverse=True)[:5]
-    logger.info("[sparsity] Top-5 most sparse (monosemantic) channels:")
+    logger.info("[sparsity] Five channels with the highest spatial Gini scores:")
     for r in top:
         logger.info(f"  ch {r['channel']:>3}  gini={r['gini_sparsity']:.4f}  "
                     f"sel={r['selectivity_index']:.4f}  pref={r['region_preference']}")

@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, List
 
-import numpy as np
 import torch
 import torch.nn as nn
 from loguru import logger
@@ -28,19 +27,23 @@ def _mean_metrics_over_loader(
     device: str,
 ) -> SegmentationEval:
     model.eval()
-    ious, dices = [], []
-    n_batches = 0
+    total_iou = total_dice = 0.0
+    n_images = n_batches = 0
     for images, masks in loader:
         images = images.to(device, non_blocking=True)
         masks = masks.to(device, non_blocking=True)
         preds = model(images)
         pred_bin = (preds > 0.5).float()
-        ious.append(iou(pred_bin, masks).item())
-        dices.append(dice(pred_bin, masks).item())
+        batch_size = images.size(0)
+        total_iou += iou(pred_bin, masks).item() * batch_size
+        total_dice += dice(pred_bin, masks).item() * batch_size
+        n_images += batch_size
         n_batches += 1
+    if not n_images:
+        raise ValueError("Cannot evaluate an empty dataset")
     return SegmentationEval(
-        mean_iou=float(np.mean(ious)),
-        mean_dice=float(np.mean(dices)),
+        mean_iou=total_iou / n_images,
+        mean_dice=total_dice / n_images,
         n_batches=n_batches,
     )
 
@@ -78,7 +81,7 @@ def evaluate_bottleneck_channel_ablation(
 ) -> SegmentationEval:
     """
     Zeros the given bottleneck channels during the forward
-    pass and returns mean batch IoU / Dice on the loader.
+    pass and returns mean per-image IoU / Dice on the loader.
     """
     chans = {int(c) for c in channel_indices}
     bottleneck = _named_hook_module(model, layer_name)
@@ -106,7 +109,8 @@ def ablation_sweep_bottleneck(
 ) -> AblationSweepResult:
     """
     One baseline pass, then one forward pass per channel with only that channel
-    ablated. Writes optional CSV: channel, iou, dice, delta_iou, delta_dice.
+    ablated. With no channels, the CSV contains one baseline row with a blank
+    channel and blank deltas.
     """
     baseline = _mean_metrics_over_loader(model, loader, device)
     logger.info(
@@ -143,7 +147,10 @@ def ablation_sweep_bottleneck(
                 f, fieldnames=["channel", "iou", "dice", "delta_iou", "delta_dice"]
             )
             w.writeheader()
-            w.writerows(rows)
+            if rows:
+                w.writerows(rows)
+            else:
+                w.writerow({"iou": baseline.mean_iou, "dice": baseline.mean_dice})
         logger.info(f"[ablation] Wrote {csv_path}")
 
     return AblationSweepResult(baseline=baseline, rows=rows)
