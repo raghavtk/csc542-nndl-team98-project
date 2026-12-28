@@ -3,10 +3,12 @@
 import pytest
 import torch
 import torch.nn as nn
+from torch.utils.data import DataLoader, TensorDataset
 
 from unet_mech.data import build_dataloaders
 from unet_mech.interpret.ablation import ablation_sweep_bottleneck
 from unet_mech.models import BabyUNet, ResNet18UNet
+from unet_mech.training import DiceBCELoss, validate
 
 
 @pytest.mark.parametrize(
@@ -30,18 +32,30 @@ def test_models_return_probabilities(model, channels):
     assert (background < 0.5).all() and (background >= 0).all()
 
 
-def test_scores_weight_every_image_equally():
+def ablation_scores(model, loader):
+    baseline = ablation_sweep_bottleneck(model, loader, "cpu", []).baseline
+    return baseline.mean_iou, baseline.mean_dice
+
+
+def training_scores(model, loader):
+    _, mean_iou, mean_dice = validate(model, loader, DiceBCELoss(), "cpu")
+    return mean_iou, mean_dice
+
+
+@pytest.mark.parametrize("scores", [ablation_scores, training_scores])
+def test_scores_weight_every_image_equally(scores):
     """Two perfect images in one batch, then one poor image alone in the last batch."""
     perfect = torch.tensor([0.9, 0.9, 0.1, 0.1]).view(1, 1, 2, 2)
     poor = torch.tensor([0.9, 0.1, 0.9, 0.1]).view(1, 1, 2, 2)
     mask = torch.tensor([1.0, 1.0, 0.0, 0.0]).view(1, 1, 2, 2)
-    loader = [(torch.cat([perfect, perfect]), torch.cat([mask, mask])), (poor, mask)]
+    images = TensorDataset(torch.cat([perfect, perfect, poor]), torch.cat([mask, mask, mask]))
+    loader = DataLoader(images, batch_size=2)
 
     # The poor image shares 1 of 3 marked pixels: IoU 1/3, Dice 2*1/(2+2) = 1/2.
-    score = ablation_sweep_bottleneck(nn.Identity(), loader, "cpu", []).baseline
+    mean_iou, mean_dice = scores(nn.Identity(), loader)
 
-    assert score.mean_iou == pytest.approx((1 + 1 + 1 / 3) / 3)
-    assert score.mean_dice == pytest.approx((1 + 1 + 1 / 2) / 3)
+    assert mean_iou == pytest.approx((1 + 1 + 1 / 3) / 3)
+    assert mean_dice == pytest.approx((1 + 1 + 1 / 2) / 3)
 
 
 class UsesOnlyChannelZero(nn.Module):

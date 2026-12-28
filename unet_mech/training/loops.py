@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Tuple
 
-import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
@@ -63,9 +62,9 @@ def validate(
     criterion: nn.Module,
     device: str,
 ) -> Tuple[float, float, float]:
+    """Returns loss, IoU and Dice, weighting every image equally."""
     model.eval()
-    total_loss = 0.0
-    iou_scores, dice_scores = [], []
+    total_loss = total_iou = total_dice = 0.0
 
     for images, masks in loader:
         images = images.to(device, non_blocking=True)
@@ -75,11 +74,8 @@ def validate(
         total_loss += criterion(preds, masks).item() * images.size(0)
 
         pred_bin = (preds > 0.5).float()
-        iou_scores.append(iou(pred_bin, masks).item())
-        dice_scores.append(dice(pred_bin, masks).item())
+        total_iou += iou(pred_bin, masks).item() * images.size(0)
+        total_dice += dice(pred_bin, masks).item() * images.size(0)
 
-    return (
-        total_loss / len(loader.dataset),
-        float(np.mean(iou_scores)),
-        float(np.mean(dice_scores)),
-    )
+    n_images = len(loader.dataset)
+    return total_loss / n_images, total_iou / n_images, total_dice / n_images
