@@ -1,5 +1,7 @@
 # Handoff Notes for Pranav — April 28, 2026
 
+> Archived semester handoff. See the [course artifact README](README.md#how-to-read-the-archived-results) for current commands and interpretation.
+
 ## What Changed Since Last Version
 
 ### New: Activation Sparsity Score (Checklist Item 3 — was NOT DONE, now DONE)

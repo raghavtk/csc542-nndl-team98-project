@@ -39,7 +39,7 @@ The checkpoint and image files are local inputs recovered from the course ZIP. G
 
 The displays and scores give the team candidates to investigate. A channel that responds near a lung edge could also respond to another structure. Zeroing a channel can show that it affects a prediction under that intervention. The course results leave open whether the effect is specific to a particular error and whether the effect repeats when the model is trained again.
 
-I verified that all 138 X-rays have both lung-mask files, that the recovered checkpoint archive passes its integrity check and lists expected weight names, and that the Python files and notebook formats parse. The package installer could not obtain PyTorch, the software used to run the models. I therefore could not load the checkpoint into the merged model or independently reproduce the archived numbers.
+The local archive contained all 138 X-rays with both lung-mask files. A later CPU rerun loaded the recovered checkpoint into the merged Baby U-Net and gave Dice 0.93529 and IoU 0.87955 on the 22 test images. Each image received equal weight. [Current reproduction notes](README.md#how-to-read-the-archived-results)
 
 ## What the controlled study would add
 
