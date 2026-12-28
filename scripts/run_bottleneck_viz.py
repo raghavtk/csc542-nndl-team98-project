@@ -57,6 +57,7 @@ def main():
         val_frac=cfg["val_frac"],
         seed=cfg["seed"],
         image_mode="L" if baby else "RGB",
+        num_workers=0,
     )
     model = (BabyUNet() if baby else ResNet18UNet(pretrained=False)).to(device)
     ck = torch.load(args.ckpt, map_location=device)

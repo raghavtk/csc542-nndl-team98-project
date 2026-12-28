@@ -61,6 +61,7 @@ def main():
         val_frac=cfg["val_frac"],
         seed=cfg["seed"],
         image_mode="L" if baby else "RGB",
+        num_workers=0,
     )
     loader = val_loader if args.split == "val" else test_loader
 

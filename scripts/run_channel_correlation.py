@@ -147,6 +147,7 @@ def main() -> None:
         val_frac=cfg["val_frac"],
         seed=cfg["seed"],
         image_mode="L" if args.model == "baby_unet" else "RGB",
+        num_workers=0,
     )
     image_mode = "gray" if args.model == "baby_unet" else "imagenet"
     args.layer_name = args.layer_name or (
